@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calendrier fédéral FFPJP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout : bandeau fédéral bleu nuit + liseré tricolore, barre de filtres collante, deux vues (agenda / année) pilotées par les mêmes filtres */
+:root{
+  --navy:#0B2A5B;      /* bleu fédéral */
+  --blue:#1452A3;
+  --red:#D7192D;       /* rouge fédéral */
+  --bg:#F3F5F9;
+  --surface:#FFFFFF;
+  --ink:#0E1B33;
+  --muted:#5A6782;
+  --line:#DCE2EC;
+  --hero-ink:#FFFFFF;
+  --hero-muted:#B9C6DE;
+  /* familles de compétitions */
+  --c-cd:#2F7FC9; --c-reg:#B23E93; --c-cdf:#D49A00; --c-cf:#E2600F;
+  --c-clubs:#0F8A8C; --c-jeunes:#2E9A4E; --c-arb:#4A5A7A;
+  --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --radius:10px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --navy:#0D1F40; --blue:#6FA3EA; --red:#FF5C6A;
+  --bg:#08101D; --surface:#101B2E; --ink:#E7ECF5; --muted:#94A1B9; --line:#22314B;
+  --hero-ink:#FFFFFF; --hero-muted:#A9B7D2;
+  --c-cd:#5FA6EC; --c-reg:#DA71BE; --c-cdf:#F2C230; --c-cf:#FF8A45;
+  --c-clubs:#34B9B6; --c-jeunes:#5CC77A; --c-arb:#8D9BB8;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --navy:#0D1F40; --blue:#6FA3EA; --red:#FF5C6A;
+  --bg:#08101D; --surface:#101B2E; --ink:#E7ECF5; --muted:#94A1B9; --line:#22314B;
+  --hero-ink:#FFFFFF; --hero-muted:#A9B7D2;
+  --c-cd:#5FA6EC; --c-reg:#DA71BE; --c-cdf:#F2C230; --c-cf:#FF8A45;
+  --c-clubs:#34B9B6; --c-jeunes:#5CC77A; --c-arb:#8D9BB8;
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+img{max-width:100%}[hidden]{display:none!important}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* ---------- bandeau ---------- */
+.tricolor{height:6px;background:linear-gradient(90deg,#0055A4 0 33.33%,#FFFFFF 33.33% 66.66%,#E1000F 66.66%)}
+.hero{background:var(--navy);color:var(--hero-ink);position:relative;overflow:hidden}
+.hero::after{ /* boule + cochonnet, discret */
+  content:"";position:absolute;right:-90px;top:-70px;width:320px;height:320px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.16),rgba(255,255,255,.03) 60%,transparent 61%);pointer-events:none}
+.hero::before{content:"";position:absolute;right:250px;top:42px;width:16px;height:16px;border-radius:50%;background:var(--red);pointer-events:none}
+@media (max-width:760px){.hero::before{right:40px;top:auto;bottom:24px}}
+.hero .wrap{padding-block:34px 30px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:28px;align-items:end;position:relative;z-index:1}
+.eyebrow{font-family:var(--f-display);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:13px;color:var(--hero-muted);margin:0 0 6px}
+h1{font-family:var(--f-display);font-weight:800;text-transform:uppercase;font-size:clamp(40px,7vw,72px);line-height:.92;margin:0;letter-spacing:.01em;text-wrap:balance}
+h1 span{color:var(--red);filter:brightness(1.15)}
+.figures{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:20px;font-family:var(--f-display);font-size:15px;color:var(--hero-muted);letter-spacing:.04em;text-transform:uppercase}
+.figures b{display:block;font-size:30px;line-height:1;color:var(--hero-ink);font-weight:700;font-variant-numeric:tabular-nums}
+
+.next{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:var(--radius);padding:16px 18px;min-width:0}
+.next .lbl{font-family:var(--f-display);text-transform:uppercase;letter-spacing:.12em;font-size:12px;color:var(--hero-muted)}
+.next .row{display:flex;gap:14px;align-items:center;margin-top:8px}
+.next .count{font-family:var(--f-display);font-weight:800;font-size:44px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.next .count small{font-size:16px;font-weight:600;color:var(--hero-muted);margin-left:2px}
+.next .what{min-width:0}
+.next .what strong{display:block;font-size:16px;line-height:1.25}
+.next .what span{color:var(--hero-muted);font-size:13.5px}
+
+/* ---------- barre d'outils ---------- */
+.toolbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.toolbar .wrap{padding-block:12px;display:flex;flex-direction:column;gap:10px}
+.tb-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:999px;cursor:pointer;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.search{flex:1 1 220px;min-width:0;position:relative}
+.search input{width:100%;font:inherit;padding:8px 12px 8px 34px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{--c:var(--muted);display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 11px 4px 9px;cursor:pointer;font-size:13.5px;font-weight:500}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.chip[aria-pressed="false"]{opacity:.45}
+.chip[aria-pressed="false"] i{background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
+.chip .n{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12.5px}
+.reset{border:0;background:none;color:var(--blue);cursor:pointer;font-weight:600;font-size:13.5px;padding:4px 6px}
+
+/* ---------- agenda ---------- */
+main{padding-block:22px 40px}
+.empty{padding:40px 0;text-align:center;color:var(--muted)}
+.month{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;padding-block:18px;border-top:1px solid var(--line)}
+.month:first-child{border-top:0;padding-top:0}
+.month h2{font-family:var(--f-display);font-weight:800;text-transform:uppercase;font-size:28px;line-height:1;margin:4px 0 0;letter-spacing:.02em;position:sticky;top:calc(env(safe-area-inset-top,0px) + 120px);align-self:start}
+.month h2 small{display:block;font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.08em;margin-top:6px}
+.events{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ev{--c:var(--muted);display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px 10px 0;position:relative;overflow:hidden}
+.ev::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+.ev .d{text-align:center;padding-left:6px;font-family:var(--f-display);line-height:1}
+.ev .d b{display:block;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ev .d span{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-top:4px;white-space:nowrap}
+.ev .t{min-width:0}
+.ev .t strong{display:block;font-size:16px;font-weight:600;line-height:1.25}
+.ev .t span{display:block;color:var(--muted);font-size:13.5px;line-height:1.35;margin-top:2px}
+.ev .t em{display:inline-block;font-style:normal;font-size:12.5px;color:var(--red);margin-top:4px}
+.ev .t em.loc{color:var(--blue);font-weight:500}
+.pill{font-family:var(--f-display);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:999px;white-space:nowrap;
+  background:color-mix(in srgb,var(--c) 16%,var(--surface));color:color-mix(in srgb,var(--c) 62%,var(--ink))}
+.ev.is-next{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.ev .t .tag{display:inline-block;margin-left:8px;font-family:var(--f-display);font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--red);border-radius:4px;padding:1px 6px;vertical-align:2px}
+.ev.past{opacity:.55}
+.dur{font-size:12.5px;color:var(--muted);white-space:nowrap}
+
+/* ---------- vue année ---------- */
+.year{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.mcal{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 12px 10px}
+.mcal h3{font-family:var(--f-display);font-weight:700;text-transform:uppercase;font-size:18px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;letter-spacing:.03em}
+.mcal h3 small{font-size:12.5px;color:var(--muted);font-weight:600}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.dow{font-size:11px;text-align:center;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding-bottom:2px}
+.day{aspect-ratio:1;max-width:100%;border:0;border-radius:6px;background:none;font-size:13px;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;color:var(--muted);position:relative}
+.day.we{color:var(--ink);font-weight:600}
+.day.has{cursor:pointer;color:var(--ink);font-weight:600;background:color-mix(in srgb,var(--c1) 20%,var(--surface))}
+.day.has:hover{background:color-mix(in srgb,var(--c1) 34%,var(--surface))}
+.day .bars{display:flex;gap:2px;height:3px;width:60%}
+.day .bars i{flex:1;border-radius:2px}
+.day.sel{box-shadow:inset 0 0 0 2px var(--ink)}
+.day.today{box-shadow:inset 0 0 0 2px var(--red)}
+.detail{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.detail h3{font-family:var(--f-display);font-weight:700;text-transform:uppercase;font-size:20px;margin:0 0 10px;letter-spacing:.03em}
+.detail .events .ev{border-color:var(--line)}
+
+footer{color:var(--muted);font-size:13px;padding-block:18px 30px;border-top:1px solid var(--line)}
+
+@media (max-width:760px){
+  .hero .wrap{grid-template-columns:minmax(0,1fr);padding-block:26px 22px}
+  .month{grid-template-columns:minmax(0,1fr);gap:10px}
+  .month h2{position:static;display:flex;align-items:baseline;gap:10px}
+  .month h2 small{margin:0}
+}
+.meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+@media (max-width:760px){.meta{flex-direction:row;align-items:center;gap:10px}}
+/* ---------- petits écrans ---------- */
+@media (max-width:760px){
+  body{font-size:14.5px}
+  .figures{gap:10px 18px;font-size:13px}
+  .figures b{font-size:24px}
+  .figures div{flex:1 1 40%;min-width:0}
+  .next .count{font-size:36px}
+  .toolbar .wrap{padding-block:8px;gap:8px}
+  .tb-row{gap:8px}
+  .seg button{padding:5px 11px;font-size:13.5px}
+  .search{flex:1 1 100%;order:-1}
+  .search input{padding-block:7px}
+  /* les familles défilent horizontalement au lieu d'occuper 3 lignes */
+  .tb-row:last-child{flex-wrap:nowrap;min-width:0}
+  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1 1 auto;
+    margin-right:calc(-1 * max(16px,env(safe-area-inset-right,0px)));padding-right:16px;
+    -webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none}
+  main{padding-block:16px 32px}
+  .month{padding-block:14px}
+  .month h2{font-size:24px}
+  .toolbar{position:static;backdrop-filter:none;-webkit-backdrop-filter:none}
+  /* carte en une colonne : date en ligne au-dessus du titre, tout l'espace pour le texte */
+  .ev{grid-template-columns:minmax(0,1fr);padding:10px 12px 10px 16px;gap:4px}
+  .ev .d{display:flex;align-items:baseline;gap:8px;text-align:left;padding-left:0}
+  .ev .d b{font-size:20px}
+  .ev .d span{margin-top:0}
+  .ev .meta{grid-column:auto;margin-top:2px}
+  .ev .t strong{font-size:15px}
+  .ev .t span{font-size:13px}
+  .year{grid-template-columns:minmax(0,1fr)}
+  .mcal{padding:12px}
+  .day{font-size:14px}
+  .detail{padding:14px}
+}
+@media (min-width:520px) and (max-width:760px){
+  .year{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:380px){h1{font-size:36px}}
+@media (prefers-reduced-motion:no-preference){
+  .ev,.mcal{transition:opacity .2s}
+}
+</style>
+</head>
+<body>
+<div class="tricolor" aria-hidden="true"></div>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Fédération Française de Pétanque et Jeu Provençal</p>
+      <h1>Calendrier sportif <span id="h-year"></span></h1>
+      <div class="figures" id="figures"></div>
+    </div>
+    <aside class="next" id="next" aria-live="polite"></aside>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="wrap">
+    <div class="tb-row">
+      <div class="seg" role="group" aria-label="Affichage">
+        <button id="v-agenda" data-view="agenda" aria-pressed="true">Agenda</button>
+        <button id="v-annee" data-view="annee" aria-pressed="false">Année</button>
+      </div>
+      <div class="seg" role="group" aria-label="Discipline">
+        <button id="d-all" data-disc="all" aria-pressed="true">Tout</button>
+        <button id="d-pet" data-disc="pet" aria-pressed="false">Pétanque</button>
+        <button id="d-jp" data-disc="jp" aria-pressed="false">Jeu provençal</button>
+      </div>
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Rechercher : DJP, vétéran, finale…" aria-label="Rechercher une compétition">
+      </label>
+    </div>
+    <div class="tb-row">
+      <div class="chips" id="chips" role="group" aria-label="Familles de compétitions"></div>
+      <button class="reset" id="reset" hidden>Réinitialiser</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <section id="agenda"></section>
+  <section id="annee" hidden>
+    <div class="year" id="year"></div>
+    <div class="detail" id="detail"></div>
+  </section>
+</main>
+<footer class="wrap">Calendrier sportif FFPJP. Dates indicatives, sous réserve de modification par la Fédération. <span id="src"></span></footer>
+
+<script>
+const CATS={
+  cd:{l:"Départemental",v:"--c-cd"},
+  reg:{l:"Régional",v:"--c-reg"},
+  cdf:{l:"Championnat de France",v:"--c-cdf"},
+  cf:{l:"Coupe de France",v:"--c-cf"},
+  clubs:{l:"Clubs (CNC · CRC)",v:"--c-clubs"},
+  jeunes:{l:"Circuit Jeunes",v:"--c-jeunes"},
+  arb:{l:"Arbitrage",v:"--c-arb"},
+  autre:{l:"Autre",v:"--muted"}
+};
+/* =====================================================================
+   LIEN AVEC LA GOOGLE SHEET « Calendrier fédéral FFPJP 2027 »
+   https://docs.google.com/spreadsheets/d/1X5Q8qnRQTPyKho-tDy7b67hahcUq6idiB5gApiBQBvo/edit
+   Collez ci-dessous le lien CSV obtenu dans Google Sheets via
+   Fichier > Partager > Publier sur le web > (onglet « Calendrier ») > CSV.
+   Laissé vide, la page affiche les données intégrées plus bas.
+   ===================================================================== */
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQDkZyNWACGsocjyOs0EXB4mcFqO-OVFeGvBhq05NiY5RDOfOf_itVBTc3NGtL4S2xEfwyG5Q-VZA69/pub?gid=0&single=true&output=csv";
+
+/* Identifiant de la Sheet (dans son adresse, entre /d/ et /edit).
+   Sert de second moyen de lecture, qui marche aussi quand la page est ouverte
+   directement depuis l'ordinateur. */
+const SHEET_ID = "1X5Q8qnRQTPyKho-tDy7b67hahcUq6idiB5gApiBQBvo";
+const SHEET_TAB = "Calendrier";
+
+/* Données intégrées : utilisées si le lien est vide ou si la Sheet ne répond pas.
+   Mêmes colonnes que la Sheet. */
+const FALLBACK = [["17/01/2027", "17/01/2027", "Examen arbitre", "", "", "Arbitrage", "Pétanque", "Examen arbitres"], ["06/03/2027", "07/03/2027", "Championnat National des Clubs", "Journée", "", "Clubs", "Pétanque", "CNC"], ["13/03/2027", "14/03/2027", "Finale Coupe de France 2026-2027", "Grand Huit", "Espace Mayenne - Laval", "Coupe de France", "Pétanque", "Finale CF 2026"], ["20/03/2027", "21/03/2027", "Championnat National des Clubs", "Journée", "", "Clubs", "Pétanque", "CNC"], ["27/03/2027", "29/03/2027", "Championnat Départemental Triplette Jeu Provençal", "Qualificatif Championnat de France", "", "Départemental", "Jeu provençal", "Chpt CD TJP"], ["03/04/2027", "04/04/2027", "Championnat Départemental Triplette Mixte", "Qualificatif Championnat de France", "", "Départemental", "Pétanque", "Chpt CD TS Mixte"], ["10/04/2027", "11/04/2027", "Championnats Départementaux Doublette Féminin + Individuel Masculin", "Qualificatifs Championnats de France", "", "Départemental", "Pétanque", "Chpt CD DSF + ISM"], ["14/04/2027", "15/04/2027", "Championnat Départemental Triplette Vétérans", "Qualificatif Championnat de France", "", "Départemental", "Pétanque", "Chpt CD TV"], ["17/04/2027", "18/04/2027", "Championnat Départemental Doublette Mixte", "Qualificatif Championnat de France", "", "Départemental", "Pétanque", "Chpt CD DS Mixte"], ["24/04/2027", "25/04/2027", "Championnat Départemental Triplette Promotions", "Qualificatif Championnat de France", "", "Départemental", "Pétanque", "Chpt CD TS Promo"], ["01/05/2027", "02/05/2027", "Championnats Départementaux Triplette Jeunes + Tir de Précision Juniors", "Qualificatifs Championnats de France", "", "Départemental", "Pétanque", "Chpt CD T. Jeunes + TDP Junior"], ["01/05/2027", "02/05/2027", "Championnat National des Clubs", "Journée", "", "Clubs", "Pétanque", "CNC"], ["06/05/2027", "06/05/2027", "Championnat Régional Triplette Promotions", "Qualificatif Championnat de France", "", "Régional", "Pétanque", "Chpt Rég. TS Promo"], ["07/05/2027", "07/05/2027", "Championnat Régional Triplette Vétérans", "Qualificatif Championnat de France", "", "Régional", "Pétanque", "Chpt Rég. TV"], ["08/05/2027", "08/05/2027", "Championnat Régional Triplette Mixte", "Qualificatif Championnat de France", "", "Régional", "Pétanque", "Chpt Rég. TS Mixte"], ["09/05/2027", "09/05/2027", "Championnats Régionaux Doublette Féminin + Individuel Masculin", "Qualificatifs Championnats de France", "", "Régional", "Pétanque", "Chpt Rég. DSF + ISM"], ["15/05/2027", "16/05/2027", "Championnats Régionaux Triplette Jeunes + Tir De Précision Juniors + Triplette Jeu Provençal", "Qualificatifs Championnats de France", "", "Régional", "Jeu provençal", "Chpt Rég. Jeunes + TDP Junior + TJP"], ["17/05/2027", "17/05/2027", "Championnat Régional Doublette Mixte", "Qualificatif Championnat de France", "", "Régional", "Pétanque", "Chpt Rég. DS Mixte"], ["22/05/2027", "23/05/2027", "Championnats Départementaux Individuel Féminin + Doublette Masculin", "Qualificatifs Championnats de France", "", "Départemental", "Pétanque", "Chpt CD ISF + DSMa"], ["29/05/2027", "30/05/2027", "Championnats Départementaux Triplette Masculin + Triplette Féminin", "Qualificatifs Championnats de France", "", "Départemental", "Pétanque", "Chpt CD TSM + TSF"], ["05/06/2027", "05/06/2027", "Championnats Régionaux Triplette Masculin + Triplette Féminin", "Qualificatifs Championnats de France", "", "Régional", "Pétanque", "Chpt Rég. TSM + TSF"], ["06/06/2027", "06/06/2027", "Championnats Régionaux Individuel Féminin + Doublette Masculin", "Qualificatifs Championnats de France", "", "Régional", "Pétanque", "Chpt Rég. ISF + DSMa"], ["12/06/2027", "14/06/2027", "Championnat Départemental Doublette Jeu Provençal", "Qualificatif Championnat de France", "", "Départemental", "Jeu provençal", "Chpt CD DJP"], ["19/06/2027", "20/06/2027", "Championnat Départemental Triplette Mixte Jeu Provençal", "Qualificatif Championnat de France", "", "Départemental", "Jeu provençal", "Chpt CD TJP Mixte"], ["25/06/2027", "25/06/2027", "Championnat de France Tir de précision", "", "", "Championnat de France", "Pétanque", "CDF Tir de précision"], ["26/06/2027", "27/06/2027", "Championnats de France Triplette Masculin + Triplette Féminin", "", "", "Championnat de France", "Pétanque", "CDF TSM + TSF"], ["03/07/2027", "04/07/2027", "Championnat Régional Doublette Jeu Provençal", "Qualificatif Championnat de France", "", "Régional", "Jeu provençal", "Chpt Rég. DJP"], ["10/07/2027", "11/07/2027", "Championnats de France Triplette Jeunes", "", "", "Championnat de France", "Pétanque", "CDF T. Jeunes"], ["10/07/2027", "11/07/2027", "Coupe de France Jeu Provençal", "Plateau", "", "Coupe de France", "Jeu provençal", "CF JP Plateau"], ["17/07/2027", "18/07/2027", "Championnat de France Triplette Mixte", "", "", "Championnat de France", "Pétanque", "CDF TS Mixte"], ["24/07/2027", "25/07/2027", "Championnats de France Individuel Masculin + Doublette Féminin", "", "", "Championnat de France", "Pétanque", "CDF ISM + DSF"], ["30/07/2027", "01/08/2027", "Championnat de France Triplette Jeu Provençal", "", "", "Championnat de France", "Jeu provençal", "CDF TJP"], ["18/08/2027", "19/08/2027", "Championnat de France Triplette Vétérans", "", "", "Championnat de France", "Pétanque", "CDF T. Vétéran"], ["21/08/2027", "22/08/2027", "Championnat de France Triplette Promotions", "", "", "Championnat de France", "Pétanque", "CDF TS Promo"], ["28/08/2027", "29/08/2027", "Championnats de France Individuel Féminin + Doublette Masculin", "", "", "Championnat de France", "Pétanque", "CDF ISF + DS Masc."], ["04/09/2027", "05/09/2027", "Championnat de France Triplette Jeu Provençal Mixte", "", "", "Championnat de France", "Jeu provençal", "CDF TJP Mixte"], ["11/09/2027", "12/09/2027", "Championnat de France Doublette Mixte", "", "", "Championnat de France", "Pétanque", "CDF DS Mixte"], ["17/09/2027", "19/09/2027", "Championnat de France Doublette Jeu Provençal", "", "", "Championnat de France", "Jeu provençal", "CDF DJP"], ["18/09/2027", "19/09/2027", "Championnat Régional des Clubs Jeunes", "", "", "Clubs", "Pétanque", "CRC Jeunes"], ["02/10/2027", "03/10/2027", "Coupe de France Pétanque", "Plateaux de zone", "", "Coupe de France", "Pétanque", "CF Plateau Zone"], ["09/10/2027", "10/10/2027", "Championnat National des Clubs Jeu Provençal", "Phases finales", "", "Clubs", "Jeu provençal", "CNC JP"], ["15/10/2027", "18/10/2027", "Trophée Pépites", "", "", "Circuit Jeunes", "Pétanque", "Trophée Pépites"], ["19/10/2027", "21/10/2027", "Championnat National des Clubs Vétérans", "Phases finales", "", "Clubs", "Pétanque", "CNC Vétéran"], ["22/10/2027", "24/10/2027", "Championnat National des Clubs Jeunes", "Phases finales", "", "Clubs", "Pétanque", "CNC Jeunes"], ["23/10/2027", "23/10/2027", "Coupe de France Jeu Provençal", "16èmes de finale", "", "Coupe de France", "Jeu provençal", "CF JP 1/16e"], ["24/10/2027", "24/10/2027", "Coupe de France Jeu Provençal", "8èmes de finale", "Date à confirmer : ligne non datée dans le PDF, entre le 23 et le 24 octobre", "Coupe de France", "Jeu provençal", "CF JP 1/8e"], ["06/11/2027", "06/11/2027", "Coupe de France Pétanque", "32èmes et 16èmes de finale", "", "Coupe de France", "Pétanque", "CF 32e + 16e"], ["07/11/2027", "07/11/2027", "Coupe de France Pétanque", "8èmes de finale", "", "Coupe de France", "Pétanque", "CF 8e de finale"], ["19/11/2027", "21/11/2027", "Championnat National des Clubs Open et Féminin", "Phases finales", "", "Clubs", "Pétanque", "Finale CNC"], ["27/11/2027", "28/11/2027", "Coupe de France Jeu Provençal", "Grand Huit", "", "Coupe de France", "Jeu provençal", "Finale CF JP"], ["04/12/2027", "05/12/2027", "Coupe de France Pétanque", "Grand Huit", "", "Coupe de France", "Pétanque", "Finale CF"], ["18/12/2027", "19/12/2027", "Circuit National Jeunes", "Phase finale", "", "Circuit Jeunes", "Pétanque", "Finale circuit jeunes"]];
+
+const FAM_KEYS={"departemental":"cd","regional":"reg","championnat de france":"cdf","coupe de france":"cf","clubs":"clubs","circuit jeunes":"jeunes","jeunes":"jeunes","arbitrage":"arb"};
+const strip=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
+function famKey(name){
+  const n=strip(name);
+  if(FAM_KEYS[n])return FAM_KEYS[n];
+  if(!n)return "autre";
+  const hit=Object.keys(FAM_KEYS).find(k=>n.startsWith(k));
+  return hit?FAM_KEYS[hit]:"autre";
+}
+function parseDate(v){
+  v=String(v||"").trim();let m;
+  if((m=v.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/))){let y=+m[3];if(y<100)y+=2000;return new Date(Date.UTC(y,+m[2]-1,+m[1]))}
+  if((m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)))return new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+  return null;
+}
+function parseCSV(txt){
+  const out=[];let row=[],f="",q=false;
+  for(let i=0;i<txt.length;i++){
+    const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===','){row.push(f);f=""}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=""}
+    else f+=c;
+  }
+  if(f!==""||row.length){row.push(f);out.push(row)}
+  return out;
+}
+/* construit les événements à partir des lignes (1re ligne = en-têtes si hasHeader) */
+function buildEvents(table,hasHeader){
+  let cols={debut:0,fin:1,intitule:2,precision:3,remarque:4,famille:5,discipline:6,mots:7};
+  let data=table;
+  if(hasHeader){
+    const h=(table[0]||[]).map(strip);
+    const find=(...names)=>h.findIndex(x=>names.some(n=>x.startsWith(n)));
+    cols={debut:find("debut","date"),fin:find("fin"),intitule:find("intitule","titre","competition"),precision:find("precision","complement"),remarque:find("remarque","lieu","note"),famille:find("famille","categorie"),discipline:find("discipline"),mots:find("mots","sigle")};
+    data=table.slice(1);
+  }
+  const g=(r,k)=>cols[k]>=0&&r[cols[k]]!=null?String(r[cols[k]]).trim():"";
+  const ev=[];
+  data.forEach(r=>{
+    const s=parseDate(g(r,"debut")),t=g(r,"intitule");
+    if(!s||!t)return;
+    let e=parseDate(g(r,"fin"))||s;if(e<s)e=s;
+    const f=g(r,"precision"),note=g(r,"remarque"),kw=g(r,"mots"),disc=strip(g(r,"discipline"));
+    const c=famKey(g(r,"famille"));
+    const jp=disc?disc.startsWith("jeu"):/\bJP\b|TJP|DJP|jeu provençal/i.test(t+" "+f+" "+kw);
+    ev.push({s,e,t,f,c,note,kw,jp,days:Math.round((e-s)/DAY)+1});
+  });
+  ev.sort((a,b)=>a.s-b.s);
+  ev.forEach((x,i)=>{x.id=i;x.q=strip(x.t+" "+x.f+" "+x.kw+" "+CATS[x.c].l)});
+  return ev;
+}
+let EV=[],YEAR=new Date().getFullYear(),SOURCE="";
+function setData(ev,source){
+  EV=ev;SOURCE=source;
+  const cnt={};EV.forEach(e=>{const y=e.s.getUTCFullYear();cnt[y]=(cnt[y]||0)+1});
+  YEAR=+(Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||YEAR);
+}
+
+
+const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const MOIS_C=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+const JOURS=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
+const JOURS_L=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
+const DAY=864e5;
+const toD=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(Date.UTC(y,m-1,d))};
+const key=d=>d.toISOString().slice(0,10);
+
+
+
+const now=new Date();
+const TODAY=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
+
+/* état */
+const state={view:"agenda",disc:"all",q:"",cats:new Set(Object.keys(CATS)),sel:null};
+try{const v=localStorage.getItem("ffpjp27-view");if(v==="annee"||v==="agenda")state.view=v}catch(e){}
+if(location.hash==="#annee"||location.hash==="#agenda")state.view=location.hash.slice(1);
+
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function filtered(){
+  const q=state.q.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
+  return EV.filter(e=>state.cats.has(e.c)
+    &&(state.disc==="all"||(state.disc==="jp"?e.jp:!e.jp))
+    &&(!q||q.split(/\s+/).every(w=>e.q.includes(w))));
+}
+
+function dateBlock(e){
+  const sd=e.s.getUTCDate(),ed=e.e.getUTCDate(),sm=e.s.getUTCMonth(),em=e.e.getUTCMonth();
+  const pad=n=>String(n).padStart(2,"0");
+  if(e.days===1)return `<b>${pad(sd)}</b><span>${JOURS[e.s.getUTCDay()]}</span>`;
+  if(sm!==em)return `<b>${pad(sd)}–${pad(ed)}</b><span>${MOIS_C[sm]} → ${MOIS_C[em]}</span>`;
+  return `<b>${pad(sd)}–${pad(ed)}</b><span>${JOURS[e.s.getUTCDay()]} → ${JOURS[e.e.getUTCDay()]}</span>`;
+}
+const nextEv=()=>EV.filter(e=>e.e>=TODAY).sort((a,b)=>a.s-b.s)[0];
+
+function evHTML(e,nx){
+  const past=e.e<TODAY, isNext=nx&&e.id===nx.id;
+  return `<article class="ev${past?" past":""}${isNext?" is-next":""}" style="--c:var(${CATS[e.c].v})">
+    <div class="d">${dateBlock(e)}</div>
+    <div class="t"><strong>${esc(e.t)}${isNext?'<span class="tag">Prochain</span>':""}</strong>${e.f?`<span>${esc(e.f)}</span>`:""}${e.note?`<em${/^Date à confirmer/.test(e.note)?"":' class="loc"'}>${esc(e.note)}</em>`:""}</div>
+    <div class="meta"><span class="pill">${CATS[e.c].l}</span><span class="dur">${e.days} jour${e.days>1?"s":""}${e.jp?" · JP":""}</span></div>
+  </article>`;
+}
+
+function renderAgenda(list){
+  const nx=nextEv();
+  if(!list.length){$("agenda").innerHTML='<p class="empty">Aucune compétition ne correspond à ces filtres.</p>';return}
+  const byM={};list.forEach(e=>{(byM[e.s.getUTCFullYear()*12+e.s.getUTCMonth()]??=[]).push(e)});
+  $("agenda").innerHTML=Object.keys(byM).map(Number).sort((a,b)=>a-b).map(m=>{
+    const arr=byM[m].sort((a,b)=>a.s-b.s||a.c.localeCompare(b.c));
+    const mo=m%12,yy=Math.floor(m/12);
+    return `<section class="month"><h2>${MOIS[mo]}${yy!==YEAR?" "+yy:""}<small>${arr.length} rendez-vous</small></h2><div class="events">${arr.map(e=>evHTML(e,nx)).join("")}</div></section>`;
+  }).join("");
+}
+
+function dayMap(list){
+  const map={};
+  list.forEach(e=>{for(let t=+e.s;t<=+e.e;t+=DAY){(map[key(new Date(t))]??=[]).push(e)}});
+  return map;
+}
+
+function renderYear(list){
+  const map=dayMap(list);
+  let html="";
+  for(let m=0;m<12;m++){
+    const first=new Date(Date.UTC(YEAR,m,1)), nDays=new Date(Date.UTC(YEAR,m+1,0)).getUTCDate();
+    const offset=(first.getUTCDay()+6)%7;
+    const cnt=list.filter(e=>e.s.getUTCMonth()===m&&e.s.getUTCFullYear()===YEAR).length;
+    let cells=["L","M","M","J","V","S","D"].map(d=>`<div class="dow" aria-hidden="true">${d}</div>`).join("");
+    for(let i=0;i<offset;i++)cells+="<div></div>";
+    for(let d=1;d<=nDays;d++){
+      const dt=new Date(Date.UTC(YEAR,m,d)),k=key(dt),evs=map[k]||[],we=dt.getUTCDay()%6===0;
+      const cls=["day",we?"we":"",evs.length?"has":"",state.sel===k?"sel":"",+dt===+TODAY?"today":""].join(" ");
+      if(evs.length){
+        const cs=[...new Set(evs.map(e=>e.c))];
+        cells+=`<button class="${cls}" data-day="${k}" style="--c1:var(${CATS[cs[0]].v})" aria-label="${d} ${MOIS[m]} : ${esc(evs.map(e=>e.t).join(", "))}">${d}<span class="bars">${cs.map(c=>`<i style="background:var(${CATS[c].v})"></i>`).join("")}</span></button>`;
+      }else cells+=`<div class="${cls}">${d}</div>`;
+    }
+    html+=`<div class="mcal"><h3>${MOIS[m]}<small>${cnt?cnt+" rdv":"—"}</small></h3><div class="grid7">${cells}</div></div>`;
+  }
+  $("year").innerHTML=html;
+  const det=$("detail");
+  if(!state.sel||!map[state.sel]){
+    const nx=list.filter(e=>e.e>=TODAY).sort((a,b)=>a.s-b.s)[0]||list[0];
+    state.sel=nx?key(nx.s):null;
+    if(state.sel){$("year").querySelector(`[data-day="${state.sel}"]`)?.classList.add("sel")}
+  }
+  if(!state.sel){det.innerHTML='<p class="empty">Aucune compétition ne correspond à ces filtres.</p>';return}
+  const d=toD(state.sel),nxG=nextEv();
+  det.innerHTML=`<h3>${JOURS_L[d.getUTCDay()]} ${d.getUTCDate()} ${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()}</h3><div class="events">${map[state.sel].map(e=>evHTML(e,nxG)).join("")}</div>`;
+}
+
+function renderChips(){
+  const base=EV.filter(e=>state.disc==="all"||(state.disc==="jp"?e.jp:!e.jp));
+  $("chips").innerHTML=Object.entries(CATS).map(([k,c])=>{
+    const n=base.filter(e=>e.c===k).length;
+    if(k==="autre"&&!n)return "";
+    return `<button class="chip" id="chip-${k}" data-cat="${k}" style="--c:var(${c.v})" aria-pressed="${state.cats.has(k)}"><i></i>${c.l} <span class="n">${n}</span></button>`;
+  }).join("");
+}
+
+function render(){
+  const list=filtered();
+  document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===state.view));
+  document.querySelectorAll("[data-disc]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.disc===state.disc));
+  renderChips();
+  $("agenda").hidden=state.view!=="agenda";
+  $("annee").hidden=state.view!=="annee";
+  if(state.view==="agenda")renderAgenda(list);else renderYear(list);
+  $("reset").hidden=state.disc==="all"&&!state.q&&state.cats.size===Object.keys(CATS).length;
+}
+
+function renderHeader(){
+  const wkd=new Set();EV.forEach(e=>{for(let t=+e.s;t<=+e.e;t+=DAY){const d=new Date(t);if(d.getUTCDay()%6===0)wkd.add(key(d))}});
+  const f=[[EV.length,"rendez-vous"],[EV.filter(e=>e.c==="cdf").length,"Championnats de France"],[EV.filter(e=>e.c==="cf").length,"tours de Coupe de France"],[wkd.size,"jours de week-end mobilisés"]];
+  $("figures").innerHTML=f.map(([n,l])=>`<div><b>${n}</b>${l}</div>`).join("");
+  const nx=nextEv(),el=$("next");
+  if(!nx){el.innerHTML=`<div class="lbl">Saison ${YEAR}</div><div class="row"><div class="what"><strong>Saison terminée</strong></div></div>`;return}
+  const j=Math.round((nx.s-TODAY)/DAY);
+  const when=`${JOURS_L[nx.s.getUTCDay()]} ${nx.s.getUTCDate()} ${MOIS[nx.s.getUTCMonth()]} ${nx.s.getUTCFullYear()}`;
+  el.innerHTML=`<div class="lbl">Prochain rendez-vous</div><div class="row"><div class="count">${j<=0?"En cours":"J-"+j}${j>0?"<small></small>":""}</div><div class="what"><strong>${esc(nx.t)}</strong><span>${nx.f?esc(nx.f)+" · ":""}${when}</span></div></div>`;
+}
+
+
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("button");if(!b)return;
+  if(b.dataset.view){state.view=b.dataset.view;try{localStorage.setItem("ffpjp27-view",state.view)}catch(e){}render()}
+  else if(b.dataset.disc){state.disc=b.dataset.disc;render()}
+  else if(b.dataset.cat){
+    const k=b.dataset.cat,all=state.cats.size===Object.keys(CATS).length;
+    if(all){state.cats=new Set([k])}                 /* premier clic : isole la famille */
+    else if(state.cats.has(k)){state.cats.delete(k);if(!state.cats.size)state.cats=new Set(Object.keys(CATS))}
+    else state.cats.add(k);
+    render();
+  }
+  else if(b.dataset.day){state.sel=b.dataset.day;render();$("detail").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"})}
+  else if(b.id==="reset"){state.disc="all";state.q="";$("q").value="";state.cats=new Set(Object.keys(CATS));render()}
+});
+$("q").addEventListener("input",e=>{state.q=e.target.value;render()});
+
+function boot(){
+  $("h-year").textContent=YEAR;document.title="Calendrier fédéral FFPJP "+YEAR;
+  $("src").textContent=SOURCE;
+  renderHeader();render();
+}
+/* Lecture par le service de visualisation Google (balise script) :
+   non soumise aux restrictions des pages ouvertes en local. */
+function loadViaScript(){
+  return new Promise((resolve,reject)=>{
+    const cb="__ffpjpSheet"+Date.now();
+    const sc=document.createElement("script");
+    const done=(fn,v)=>{clearTimeout(timer);delete window[cb];sc.remove();fn(v)};
+    const timer=setTimeout(()=>done(reject,new Error("délai dépassé")),10000);
+    window[cb]=d=>{
+      if(!d||d.status!=="ok"||!d.table){done(reject,new Error("réponse Google invalide"));return}
+      const head=d.table.cols.map(c=>c.label||"");
+      const rows=d.table.rows.map(r=>(r.c||[]).map(x=>x==null?"":String(x.f!=null?x.f:(x.v!=null?x.v:""))));
+      done(resolve,[head,...rows]);
+    };
+    sc.onerror=()=>done(reject,new Error("Google inaccessible"));
+    sc.src="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=responseHandler:"+cb+"&headers=1&sheet="+encodeURIComponent(SHEET_TAB)+"&_="+Date.now();
+    document.head.appendChild(sc);
+  });
+}
+async function loadViaCSV(){
+  const url=SHEET_CSV_URL+(SHEET_CSV_URL.includes("?")?"&":"?")+"_="+Date.now();
+  const res=await fetch(url,{cache:"no-store"});
+  if(!res.ok)throw new Error("HTTP "+res.status);
+  const txt=await res.text();
+  if(/^\s*</.test(txt))throw new Error("la Sheet n'est pas publiée au format CSV");
+  return parseCSV(txt);
+}
+async function load(){
+  if(!SHEET_CSV_URL&&!SHEET_ID){setData(buildEvents(FALLBACK,false),"");boot();return}
+  $("agenda").innerHTML='<p class="empty">Chargement du calendrier…</p>';
+  let table=null,lastErr=null;
+  if(SHEET_CSV_URL&&location.protocol!=="file:"){try{table=await loadViaCSV()}catch(e){lastErr=e;console.warn("Lecture CSV impossible :",e)}}
+  if(!table&&SHEET_ID){try{table=await loadViaScript()}catch(e){lastErr=e;console.warn("Lecture Google impossible :",e)}}
+  const ev=table?buildEvents(table,true):[];
+  if(ev.length)setData(ev,"Données à jour depuis la Google Sheet.");
+  else setData(buildEvents(FALLBACK,false),"Google Sheet injoignable ("+((lastErr&&lastErr.message)||"aucune ligne valide")+") : affichage des données intégrées.");
+  boot();
+}
+load();
+</script>
+
+</body>
+</html>
