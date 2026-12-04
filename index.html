@@ -65,6 +65,15 @@ h1 span{color:var(--red);filter:brightness(1.15)}
 .figures{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:20px;font-family:var(--f-display);font-size:15px;color:var(--hero-muted);letter-spacing:.04em;text-transform:uppercase}
 .figures b{display:block;font-size:30px;line-height:1;color:var(--hero-ink);font-weight:700;font-variant-numeric:tabular-nums}
 
+/* bouton « Calendrier des nationaux » */
+.hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:14px;min-width:0}
+.hero-side .next{align-self:stretch}
+.nat-btn{display:inline-flex;align-items:center;gap:10px;background:#D7192D;color:#FFFFFF;text-decoration:none;font-family:var(--f-display);font-weight:700;font-size:15px;letter-spacing:.1em;text-transform:uppercase;padding:10px 18px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.25);transition:background-color .15s,transform .15s}
+.nat-btn svg{width:17px;height:17px;flex:none;transition:transform .15s}
+.nat-btn:hover{background:#B8121F}
+.nat-btn:hover svg{transform:translateX(3px)}
+.nat-btn:focus-visible{outline:2px solid #FFFFFF;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.nat-btn,.nat-btn svg{transition:none}}
 .next{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:var(--radius);padding:16px 18px;min-width:0}
 .next .lbl{font-family:var(--f-display);text-transform:uppercase;letter-spacing:.12em;font-size:12px;color:var(--hero-muted)}
 .next .row{display:flex;gap:14px;align-items:center;margin-top:8px}
@@ -200,7 +209,10 @@ footer{color:var(--muted);font-size:13px;padding-block:18px 30px;border-top:1px 
       <h1>Calendrier sportif <span id="h-year"></span></h1>
       <div class="figures" id="figures"></div>
     </div>
-    <aside class="next" id="next" aria-live="polite"></aside>
+    <div class="hero-side">
+      <aside class="next" id="next" aria-live="polite"></aside>
+      <a class="nat-btn" href="https://calendrier.nationaux.ffpjp.com/" target="_blank" rel="noopener">Calendrier des nationaux<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
   </div>
 </header>
 
